@@ -1,12 +1,8 @@
-const mysql = require('mysql2/promise');
+const { Sequelize } = require('sequelize');
 
-const db = mysql.createPool({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'signup_db',
-    waitForConnections: true,
-    connectionLimit: 10
+const sequelize = new Sequelize('signup_db', 'root', '', {
+    dialect: 'mysql',
+    host: 'localhost'
 });
 
-module.exports = db;
+module.exports = sequelize;

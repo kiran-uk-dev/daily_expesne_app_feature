@@ -1,4 +1,4 @@
-const db = require('../utils/database');
+const Expense = require('../models/expense');
 
 const categories = [
     'Food',
@@ -28,20 +28,17 @@ const addExpense = async (req, res) => {
             });
         }
 
-        await db.query(
-            `INSERT INTO expenses
-             (user_id, amount, description, category)
-             VALUES (?, ?, ?, ?)`,
-            [
-                req.session.userId,
-                value.toFixed(2),
-                description.trim(),
-                category
-            ]
-        );
+     
+        const newExpense = await Expense.create({
+            user_id: req.user.userId, 
+            amount: value.toFixed(2),
+            description: description.trim(),
+            category: category
+        });
 
         return res.status(201).json({
-            message: 'Expense added successfully'
+            message: 'Expense added successfully',
+            expense: newExpense
         });
     } catch (error) {
         console.error(error);
@@ -54,15 +51,14 @@ const addExpense = async (req, res) => {
 
 const getExpenses = async (req, res) => {
     try {
-        const [expenses] = await db.query(
-            `SELECT id, amount, description, category
-             FROM expenses
-             WHERE user_id = ?
-             ORDER BY id DESC`,
-            [req.session.userId]
-        );
+       
+        const expenses = await Expense.findAll({
+            where: { user_id: req.user.userId },
+            attributes: ['id', 'amount', 'description', 'category'],
+            order: [['id', 'DESC']]
+        });
 
-        return res.json(expenses);
+        return res.status(200).json(expenses);
     } catch (error) {
         console.error(error);
 
@@ -74,19 +70,21 @@ const getExpenses = async (req, res) => {
 
 const deleteExpense = async (req, res) => {
     try {
-        const [result] = await db.query(
-            `DELETE FROM expenses
-             WHERE id = ? AND user_id = ?`,
-            [req.params.id, req.session.userId]
-        );
+        
+        const deletedCount = await Expense.destroy({
+            where: {
+                id: req.params.id,
+                user_id: req.user.userId
+            }
+        });
 
-        if (result.affectedRows === 0) {
+        if (deletedCount === 0) {
             return res.status(404).json({
                 message: 'Expense not found'
             });
         }
 
-        return res.json({
+        return res.status(200).json({
             message: 'Expense deleted successfully'
         });
     } catch (error) {

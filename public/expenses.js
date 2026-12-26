@@ -4,21 +4,36 @@ const message = document.getElementById('message');
 
 const API = '/api/expenses';
 
+const token = localStorage.getItem('token');
+if (!token) {
+    window.location.href = '/login.html';
+}
+
 async function request(url, options = {}) {
-    const response = await fetch(url, options);
+    try {
+        const currentToken = localStorage.getItem('token');
 
-    if (response.status === 401) {
-        window.location.href = '/login.html';
-        throw new Error('Please login again');
+        const response = await axios({
+            url,
+            ...options,
+            headers: {
+                ...options.headers,
+                Authorization: `Bearer ${currentToken}`
+            }
+        });
+
+        return response.data;
+
+    } catch (error) {
+        if (error.response?.status === 401) {
+            localStorage.removeItem('token'); 
+            window.location.href = '/login.html';
+        }
+
+        throw new Error(
+            error.response?.data?.message || error.message
+        );
     }
-
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(data.message || 'Request failed');
-    }
-
-    return data;
 }
 
 async function getExpenses() {
@@ -44,6 +59,7 @@ async function getExpenses() {
             row.insertCell().textContent = expense.category;
 
             const button = document.createElement('button');
+
             button.textContent = 'Delete';
             button.className = 'delete-btn';
             button.type = 'button';
@@ -58,7 +74,9 @@ async function getExpenses() {
                     );
 
                     message.textContent = data.message;
+
                     await getExpenses();
+
                 } catch (error) {
                     message.textContent = error.message;
                 }
@@ -66,6 +84,7 @@ async function getExpenses() {
 
             row.insertCell().appendChild(button);
         });
+
     } catch (error) {
         message.textContent = error.message;
     }
@@ -76,8 +95,7 @@ form.addEventListener('submit', async (event) => {
 
     const expense = {
         amount: Number(document.getElementById('amount').value),
-        description: document.getElementById('description')
-            .value.trim(),
+        description: document.getElementById('description').value.trim(),
         category: document.getElementById('category').value
     };
 
@@ -87,14 +105,18 @@ form.addEventListener('submit', async (event) => {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify(expense)
+            data: expense
         });
 
         message.textContent = data.message;
+
         form.reset();
+
         await getExpenses();
+
     } catch (error) {
         message.textContent = error.message;
     }
 });
+
 getExpenses();

@@ -1,5 +1,55 @@
-const db = require('../utils/database');
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const User = require('../models/user'); 
+
+const signup = async (req, res) => {
+    try {
+        const { name, email, password } = req.body;
+
+        if (!name || !email || !password) {
+            return res.status(400).json({
+                message: 'All fields are required'
+            });
+        }
+
+        const userEmail = email.trim().toLowerCase();
+
+      
+        const existingUser = await User.findOne({
+            where: { email: userEmail }
+        });
+
+        if (existingUser) {
+            return res.status(409).json({
+                message: 'User already exists'
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+       
+        await User.create({
+            name: name.trim(),
+            email: userEmail,
+            password: hashedPassword
+        });
+
+        return res.status(201).json({
+            message: 'Signup successful!'
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            message: 'Something went wrong'
+        });
+    }
+};
+
+function generateAccessToken(id, name) {
+    return jwt.sign({ userId: id, name: name }, 'secret key');
+}
 
 const login = async (req, res) => {
     try {
@@ -16,18 +66,16 @@ const login = async (req, res) => {
             });
         }
 
-        const [users] = await db.query(
-            'SELECT id, password FROM users WHERE email = ?',
-            [email.trim().toLowerCase()]
-        );
+       
+        const user = await User.findOne({
+            where: { email: email.trim().toLowerCase() }
+        });
 
-        if (users.length === 0) {
+        if (!user) {
             return res.status(401).json({
                 message: 'Invalid email or password'
             });
         }
-
-        const user = users[0];
 
         const isMatch = await bcrypt.compare(
             password,
@@ -40,27 +88,11 @@ const login = async (req, res) => {
             });
         }
 
-        req.session.regenerate((error) => {
-            if (error) {
-                return res.status(500).json({
-                    message: 'Could not create session'
-                });
-            }
-
-            req.session.userId = user.id;
-
-            req.session.save((error) => {
-                if (error) {
-                    return res.status(500).json({
-                        message: 'Could not save session'
-                    });
-                }
-
-                return res.json({
-                    message: 'Login successful'
-                });
-            });
+        return res.status(200).json({
+            message: 'Login successful',
+            token: generateAccessToken(user.id, user.name)
         });
+
     } catch (error) {
         console.error(error);
 
@@ -69,4 +101,5 @@ const login = async (req, res) => {
         });
     }
 };
-module.exports = {login};
+
+module.exports = { login, signup };

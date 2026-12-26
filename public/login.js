@@ -1,36 +1,41 @@
 const loginForm = document.getElementById('loginForm');
 const message = document.getElementById('message');
 
-loginForm.addEventListener('submit', async (event) => {
+loginForm.addEventListener('submit', (event) => {
     event.preventDefault();
 
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
 
-    try {
-        const response = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ email, password })
-        });
+    const loginDetails = {
+        email: email,
+        password: password
+    };
 
-        const data = await response.json();
+    axios.post('/api/auth/login', loginDetails)
 
-        if (!response.ok) {
+        .then((response) => {
+
+            console.log(response.data);
+
+            alert(response.data.message);
+
+            message.style.color = 'green';
+            message.textContent = response.data.message;
+       localStorage.setItem('token', response.data.token);
+         window.location.href = '/expenses';
+
+        })
+
+        .catch((error) => {
+
+            console.log(error);
+
             message.style.color = 'red';
-            message.textContent = data.message;
-            return;
-        }
 
-        message.style.color = 'green';
-        message.textContent = data.message;
+            message.textContent =
+                error.response?.data?.message ||
+                'Could not connect to the server.';
 
-        window.location.href = '/expenses';
-    } catch (error) {
-        console.error(error);
-        message.style.color = 'red';
-        message.textContent = 'Could not connect to the server.';
-    }
+        });
 });

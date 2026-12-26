@@ -6,8 +6,8 @@ const {addExpense, getExpenses, deleteExpense} = require('../controllers/expense
 const requireAuth = require('../middleware/requireAuth');
 
 router.use(requireAuth);
-router.post('/', addExpense);
-router.get('/', getExpenses);
-router.delete('/:id', deleteExpense);
+router.post('/',requireAuth ,addExpense);
+router.get('/',requireAuth ,getExpenses);
+router.delete('/:id', requireAuth,deleteExpense);
 
 module.exports = router;
